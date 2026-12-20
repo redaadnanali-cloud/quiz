@@ -1,13 +1,13 @@
 {
   "customization": {
-    "scheme": "night",
+    "scheme": "royal",
     "homeBg": "#0f3d24",
     "btnColor": "#c27c2e",
     "appBg": "#f5f0e8",
     "logoBgColor": "#1a4a8a",
     "line1": "مسابقة",
-    "line2": "دار سفوان القرآنية",
-    "line3": "الشهرية",
+    "line2": "الإِمام الجواد (ع) الإلكترونية",
+    "line3": "السنوية",
     "fontFamily": "Tajawal",
     "fontSize": 16,
     "imgSize": "140",
@@ -20,12 +20,13 @@
   "settings": {
     "addr": true,
     "phone": true,
+    "result": true,
     "answer": false,
+    "finishMsg": "اللهم عجل لوليك الفرج",
     "timer": true,
-    "locked": true,
+    "locked": false,
     "lockMsg": "انتظرونا قريبا ",
     "timerSecs": 200,
-    "finishMsg": "اللهم عجل لوليك الفرج",
     "msgStyle": {
       "color": "#c6bf9f",
       "bg": "#1a1a2e",
