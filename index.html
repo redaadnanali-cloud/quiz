@@ -473,6 +473,11 @@ html.dark .verse-hl{border-color:#f4ead0}
 .dob-cal svg{width:24px;height:24px;pointer-events:none}
 .dob-cal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;margin:0;font-size:16px}
 .dob-cal:active{background:rgba(var(--main-rgb,26,92,56),.08)}
+/* زر السابق: الرجوع لتعديل الإجابات */
+#prev-btn.prev-action-btn{display:flex;align-items:center;justify-content:center;gap:10px;flex:0 0 38%;min-height:50px;padding:10px 12px;border-radius:999px;background:#fff;color:var(--deep,#0f3d24);border:2px solid var(--orn,#c9a24a);font-family:inherit;font-size:1rem;font-weight:800;cursor:pointer;opacity:1;box-shadow:0 4px 12px rgba(var(--deep-rgb,15,61,36),.15)}
+#prev-btn.prev-action-btn svg{width:26px;height:26px;padding:5px;border-radius:50%;background:rgba(var(--main-rgb,26,92,56),.12);flex:0 0 auto}
+#prev-btn.prev-action-btn:active{transform:scale(.97)}
+html.dark #prev-btn.prev-action-btn{background:rgba(255,255,255,.08);color:var(--orn-l,#f0d080)}
 /* ===== v13: طيور كعلامة مائية + بسملة بخط المصحف ===== */
 .bird-watermark-layer{opacity:.15;filter:grayscale(1) brightness(.5) contrast(1.1)}
 #home-screen .bird-watermark-layer{opacity:.22;filter:grayscale(.4) brightness(1.15)}
@@ -938,8 +943,8 @@ html.dark .cf-t{color:var(--orn-l)}
     <div class="field" id="f-age">
       <label style="font-size:.9rem;color:#1a3a1a;font-weight:800;display:block;margin-bottom:7px">تاريخ الميلاد *</label>
       <div class="dob-row">
-        <input type="text" id="p-age" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="يوم / شهر / سنة  —  مثال: 17/05/2000" dir="ltr" style="background:#fff;border:2px solid #c8a870;color:#111;border-radius:10px;padding:13px 16px;font-family:inherit;font-size:1rem;flex:1 1 0;min-width:0;min-height:52px;outline:none;text-align:right">
-        <span class="dob-cal" title="اختر من الرزنامة" role="button" aria-label="اختر التاريخ من الرزنامة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><input type="date" id="p-age-cal" min="1900-01-01" tabindex="-1"></span>
+        <input type="text" id="p-age" inputmode="text" autocomplete="bday" maxlength="12" placeholder="يوم / شهر / سنة  —  مثال: 17/05/2000" dir="ltr" style="background:#fff;border:2px solid #c8a870;color:#111;border-radius:10px;padding:13px 16px;font-family:inherit;font-size:1rem;flex:1 1 0;min-width:0;min-height:52px;outline:none;text-align:right">
+        <span class="dob-cal" title="اختر من الرزنامة" role="button" aria-label="اختر التاريخ من الرزنامة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><input type="date" id="p-age-cal" tabindex="-1"></span>
       </div>
     </div>
     <div class="field" id="f-phone">
@@ -2354,15 +2359,20 @@ let ac;function beep(f,d,t){try{ac=ac||new (window.AudioContext||window.webkitAu
 const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 // --- تاريخ الميلاد: كتابة يدوية أو رزنامة (كل الأعمار مسموحة) ---
 function parseDob(v){
-  v=toLatin(String(v||'')).trim();
-  const m=/^(\d{1,2})\D+(\d{1,2})\D+(\d{4})$/.exec(v);if(!m)return '';
-  const d=+m[1],mo=+m[2],y=+m[3];
-  if(y<1900||mo<1||mo>12||d<1||d>31)return '';
-  const dt=new Date(y,mo-1,d);
+  const ok=(d,mo,y)=>{const t=new Date(2000,mo-1,d);t.setFullYear(y);return mo>=1&&mo<=12&&d>=1&&t.getFullYear()===y&&t.getMonth()===mo-1&&t.getDate()===d;};
+  v=toLatin(String(v||'')).replace(/[،,؍]/g,'/').trim();
+  let d,mo,y,m;
+  if((m=/^(\d{1,2})\D+(\d{1,2})\D+(\d{4})$/.exec(v))){d=+m[1];mo=+m[2];y=+m[3];}
+  else if((m=/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})$/.exec(v))){y=+m[1];mo=+m[2];d=+m[3];}
+  else if((m=/^(\d{2})(\d{2})(\d{4})$/.exec(v))&&ok(+m[1],+m[2],+m[3])){d=+m[1];mo=+m[2];y=+m[3];}
+  else if((m=/^(\d{4})(\d{2})(\d{2})$/.exec(v))){y=+m[1];mo=+m[2];d=+m[3];}
+  else return '';
+  if(y<1||mo<1||mo>12||d<1||d>31)return '';
+  const dt=new Date(2000,mo-1,d);dt.setFullYear(y);
   if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d)return '';
-  if(dt>new Date())return '';
-  return String(d).padStart(2,'0')+'/'+String(mo).padStart(2,'0')+'/'+y;
+  return String(d).padStart(2,'0')+'/'+String(mo).padStart(2,'0')+'/'+String(y).padStart(4,'0');
 }
+window.parseDob=parseDob;
 // --- تحقق المدخلات ---
 function ferr(inp,msg){let e=inp.parentNode.querySelector('.ferr');if(!e){e=document.createElement('div');e.className='ferr';inp.after(e);}e.textContent=msg||'';inp.classList.toggle('bad',!!msg);}
 ['p-name','p-phone','p-address','p-age'].forEach(i=>{const el=$(i);if(el)el.addEventListener('input',()=>ferr(el,''));});
@@ -2835,25 +2845,52 @@ function pulse(el){if(!el)return;el.classList.remove('upd-pulse');void el.offset
 const L=t=>String(t||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const a=document.getElementById('p-age'),c=document.getElementById('p-age-cal'),ph=document.getElementById('p-phone');
 if(a){
-  a.addEventListener('input',()=>{
-    let v=L(a.value).replace(/[^\d\/\-\.\s]/g,'');
-    const seps=[...v].map((ch,i)=>/\d/.test(ch)?-1:i).filter(i=>i>=0);
-    if(seps.every(i=>i===2||i===5)){          // تنسيق تلقائي يوم/شهر/سنة (ما لم يكتب المستخدم فواصله بنفسه)
-      const d=v.replace(/\D/g,'').slice(0,8);
-      v=d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):d.length>2?d.slice(0,2)+'/'+d.slice(2):d;
-    }
-    if(v!==a.value)a.value=v;
-  });
+  a.addEventListener('input',()=>{const v=L(a.value).replace(/[^\d\/\-\.\s،,]/g,'');if(v!==a.value)a.value=v;});
+  a.addEventListener('blur',()=>{const n=parseDob(a.value);if(n)a.value=n;});   // يُنسَّق إلى يوم/شهر/سنة عند الانتهاء
 }
 if(c){
   const t=new Date(),pad=n=>String(n).padStart(2,'0');
-  c.max=t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
   c.addEventListener('click',()=>{try{c.showPicker&&c.showPicker();}catch(e){}});
   c.addEventListener('change',()=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(c.value||'');if(m&&a){a.value=m[3]+'/'+m[2]+'/'+m[1];a.dispatchEvent(new Event('input',{bubbles:true}));}});
 }
 if(ph){
   ph.addEventListener('input',()=>{const v=L(ph.value).replace(/\D/g,'').slice(0,14);if(v!==ph.value)ph.value=v;});
 }
+})();
+
+/* ===== الرجوع للأسئلة السابقة وتعديل الإجابات (عند إخفاء الإجابة الصحيحة وبدون مؤقت) ===== */
+(function(){
+const $=id=>document.getElementById(id);
+const hidden=()=>getSettings().answer===false;
+const timerOn=()=>{const g=getSettings();return !!(g.timer&&g.timerSecs>0);};
+const canBack=()=>hidden()&&!timerOn()&&idx>0&&quizCards&&quizCards.length>0;
+const BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>';
+const pb=$('prev-btn');
+if(pb){pb.className='prev-action-btn';pb.removeAttribute('style');pb.innerHTML=BACK+'رجوع';pb.onclick=function(){try{playClick();}catch(e){}prevQ();};}
+const TAIL=' — يمكنك تغييرها قبل الانتقال للسؤال التالي';
+function restoreUI(){
+  const c=quizCards[idx],sc=scores[idx];if(!c||!sc)return;
+  answered=true;stopTimer();
+  if(c.type==='written'){
+    const w=$('wi'),fb=$('wfb');
+    if(w)w.value=(sc.userAns&&!/^(—|انتهى)/.test(sc.userAns))?sc.userAns:'';
+    if(fb){fb.className='feedback ok';fb.textContent='✅ تم تسجيل إجابتك'+TAIL.replace('تغييرها','تعديلها');}
+  }else{
+    if(c.type==='tf'){const t=$('tf-t'),f=$('tf-f');if(t)t.classList.toggle('picked',sc.userAns==='صح');if(f)f.classList.toggle('picked',sc.userAns==='خطأ');}
+    else{const bs=[...document.querySelectorAll('#ans-area .choice')],j=(c.options||[]).findIndex(o=>o===sc.userAns);bs.forEach((b,k)=>b.classList.toggle('picked',k===j));}
+    const l=document.querySelector('#ans-area .ans-label');if(l)l.textContent='تم تسجيل إجابتك ✓'+TAIL;
+  }
+  const nb=$('next-btn');if(nb)nb.style.opacity='1';
+}
+function sync(){if(pb)pb.style.display=canBack()?'flex':'none';}
+const _r=renderQ;
+renderQ=function(){const r=_r.apply(this,arguments);if(hidden()&&scores[idx])restoreUI();sync();return r;};
+prevQ=function(){
+  if(!canBack())return;
+  if(!answered){const c=quizCards[idx],w=$('wi');if(c&&c.type==='written'&&w&&w.value.trim())ansWritten();}
+  idx--;renderQ();
+};
+sync();
 })();
 </script>
 </body>
