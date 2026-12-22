@@ -2019,9 +2019,12 @@ function finishQuiz(){
     details:scores.map((s,i)=>s||{result:'skipped',userAns:'—',correctAns:'',type:quizCards[i].type,question:quizCards[i].question})
   };
   subs.unshift(sub);if(subs.length>200)subs=subs.slice(0,200);saveSubs();
+  const mk=r=>r==='correct'?'✓':r==='wrong'?'✗':'—',cl=x=>String(x==null?'':x).replace(/[<>&"`]/g,'');
+  const detArr=sub.details.map(d=>({q:cl(d.question),a:cl(d.userAns),c:cl(d.correctAns),r:d.result==='correct'?'صحيحة':d.result==='wrong'?'خاطئة':'بدون إجابة'}));
+  const ansText=detArr.map((d,i)=>'س'+(i+1)+') '+d.q+'\n   إجابته: '+d.a+(d.c?'   |   الصحيحة: '+d.c:'')+'   '+mk(sub.details[i].result)).join('\n');
   // Send to Google Sheets
   fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({name:sub.name,address:sub.address,age:sub.age,birth:sub.age,phone:sub.phone,score:sub.score,correct:sub.correct,wrong:sub.wrong,date:sub.date,writtenAnswers:writtenParts.join(' || ')})
+    body:JSON.stringify({name:sub.name,address:sub.address,age:sub.age,birth:sub.age,phone:sub.phone,score:sub.score,correct:sub.correct,wrong:sub.wrong,date:sub.date,writtenAnswers:writtenParts.join(' || '),answers:ansText,details:detArr})
   }).catch(()=>{});
   const s=getSettings();
   stopTimer();
@@ -2427,8 +2430,11 @@ const _sq2=startQuiz;startQuiz=function(){['p-name','p-address','p-phone','p-age
   if(participant!==before&&quizCards.length){quizCards=quizCards.map(c=>{if((c.type!=='mcq'&&c.type!=='image')||!Array.isArray(c.options))return c;const o=c.options.map((t,i)=>({t,i,r:Math.random()})).sort((a,b)=>a.r-b.r);return Object.assign({},c,{options:o.map(x=>x.t),correct:o.findIndex(x=>x.i===c.correct)});});renderQ();}};
 // 3) تصدير Excel (.xls بصيغة HTML يفتحه Excel مباشرة)
 window.exportExcel=function(){if(!subs.length){showToast('لا توجد بيانات للتصدير','err');return;}
-  const h=['#','الاسم','العنوان','تاريخ الميلاد','الهاتف','النتيجة %','صحيح','خطأ','متخطى','التاريخ','الإجابات المكتوبة'];
-  const rows=[...subs].sort((a,b)=>b.score-a.score).map((s,i)=>[i+1,s.name,s.address,s.age||'',s.phone,s.score,s.correct,s.wrong,s.skipped,s.date,(s.details||[]).filter(d=>d&&d.type==='written'&&d.userAns&&d.userAns!=='—').map(d=>d.userAns).join(' / ')]);
+  const sorted=[...subs].sort((a,b)=>b.score-a.score);
+  const qs=[];sorted.forEach(s=>(s.details||[]).forEach(d=>{if(d&&d.question&&!qs.includes(d.question))qs.push(d.question);}));
+  const h=['#','الاسم','العنوان','تاريخ الميلاد','الهاتف','النتيجة %','صحيح','خطأ','متخطى','التاريخ'].concat(qs);
+  const cell=d=>{if(!d)return '';const a=(d.userAns==null||d.userAns==='')?'—':d.userAns;return d.result==='correct'?a+' ✓':d.result==='wrong'?a+' ✗'+(d.correctAns?' (الصحيحة: '+d.correctAns+')':''):a;};
+  const rows=sorted.map((s,i)=>{const m=new Map((s.details||[]).filter(Boolean).map(d=>[d.question,d]));return [i+1,s.name,s.address,s.age||'',s.phone,s.score,s.correct,s.wrong,s.skipped,s.date].concat(qs.map(q=>cell(m.get(q))));});
   const td=v=>'<td style="mso-number-format:\'\\@\'">'+clean(String(v==null?'':v))+'</td>';
   const html='<html dir="rtl"><head><meta charset="UTF-8"></head><body><table border="1"><tr style="background:#0f3d24;color:#fff">'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(td).join('')+'</tr>').join('')+'</table></body></html>';
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+html],{type:'application/vnd.ms-excel;charset=utf-8'}));a.download='نتائج_المسابقة.xls';document.body.appendChild(a);a.click();a.remove();showToast('تم تصدير Excel ✅','ok');};
